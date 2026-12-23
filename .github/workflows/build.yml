@@ -1,0 +1,196 @@
+
+name: Build SM LIVE APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Create Android Project
+        run: |
+          mkdir -p app/src/main/java/com/smlive/guildglory
+          mkdir -p app/src/main/res/values
+
+          cat > settings.gradle <<'EOF'
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "SMLiveGuildGlory"
+          include ':app'
+          EOF
+
+          cat > build.gradle <<'EOF'
+          plugins {
+              id 'com.android.application' version '8.7.3' apply false
+          }
+          EOF
+
+          cat > app/build.gradle <<'EOF'
+          plugins {
+              id 'com.android.application'
+          }
+          android {
+              namespace 'com.smlive.guildglory'
+              compileSdk 35
+              defaultConfig {
+                  applicationId 'com.smlive.guildglory'
+                  minSdk 23
+                  targetSdk 35
+                  versionCode 1
+                  versionName '1.0'
+              }
+          }
+          EOF
+
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <application
+                  android:theme="@android:style/Theme.Material.NoActionBar"
+                  android:label="SM LIVE GUILD GLORY"
+                  android:usesCleartextTraffic="false">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN"/>
+                          <category android:name="android.intent.category.LAUNCHER"/>
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+
+          cat > app/src/main/java/com/smlive/guildglory/MainActivity.java <<'EOF'
+          package com.smlive.guildglory;
+
+          import android.app.Activity;
+          import android.os.Bundle;
+          import android.graphics.Color;
+          import android.graphics.Typeface;
+          import android.view.Gravity;
+          import android.widget.*;
+
+          public class MainActivity extends Activity {
+              final String demoPassword = "SMCHANGE123";
+
+              public void onCreate(Bundle b) {
+                  super.onCreate(b);
+                  showLogin();
+              }
+
+              void showLogin() {
+                  LinearLayout box = new LinearLayout(this);
+                  box.setOrientation(1);
+                  box.setGravity(Gravity.CENTER);
+                  box.setPadding(28, 28, 28, 28);
+                  box.setBackgroundColor(Color.rgb(9,9,9));
+
+                  TextView title = new TextView(this);
+                  title.setText("SM LIVE");
+                  title.setTextColor(Color.rgb(255,36,72));
+                  title.setTextSize(36);
+                  title.setTypeface(null, Typeface.BOLD);
+                  title.setGravity(Gravity.CENTER);
+
+                  TextView sub = new TextView(this);
+                  sub.setText("GUILD GLORY");
+                  sub.setTextColor(Color.WHITE);
+                  sub.setTextSize(23);
+                  sub.setGravity(Gravity.CENTER);
+
+                  EditText pass = new EditText(this);
+                  pass.setHint("Enter Password");
+                  pass.setSingleLine(true);
+                  pass.setInputType(129);
+                  pass.setTextColor(Color.WHITE);
+                  pass.setHintTextColor(Color.GRAY);
+
+                  Button login = new Button(this);
+                  login.setText("LOGIN");
+
+                  TextView msg = new TextView(this);
+                  msg.setTextColor(Color.RED);
+                  msg.setGravity(Gravity.CENTER);
+
+                  box.addView(title);
+                  box.addView(sub);
+                  box.addView(pass);
+                  box.addView(login);
+                  box.addView(msg);
+
+                  login.setOnClickListener(v -> {
+                      if (demoPassword.equals(pass.getText().toString())) {
+                          showDashboard();
+                      } else {
+                          msg.setText("Incorrect password");
+                      }
+                  });
+
+                  setContentView(box);
+              }
+
+              void showDashboard() {
+                  LinearLayout box = new LinearLayout(this);
+                  box.setOrientation(1);
+                  box.setPadding(25, 50, 25, 25);
+                  box.setBackgroundColor(Color.rgb(9,9,9));
+
+                  String[] items = {
+                      "SM LIVE",
+                      "GUILD GLORY DASHBOARD",
+                      "TOTAL MEMBERS: --",
+                      "GLORY: --",
+                      "RANKING: --"
+                  };
+
+                  for (String item : items) {
+                      TextView t = new TextView(this);
+                      t.setText(item);
+                      t.setTextColor(Color.WHITE);
+                      t.setTextSize(23);
+                      t.setPadding(8, 20, 8, 20);
+                      box.addView(t);
+                  }
+
+                  Button logout = new Button(this);
+                  logout.setText("LOGOUT");
+                  logout.setOnClickListener(v -> showLogin());
+                  box.addView(logout);
+                  setContentView(box);
+              }
+          }
+          EOF
+
+      - name: Build APK
+        run: gradle assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SM-LIVE-GUILD-GLORY-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
